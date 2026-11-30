@@ -35,12 +35,12 @@ static double mygettime(void) {
 #include <windows.h>
 static double mygettime(void) {
     long long tval;
-	FILETIME ft;
-	GetSystemTimeAsFileTime(&ft);
-	tval = ft.dwHighDateTime;
-	tval <<=32;
-	tval |= ft.dwLowDateTime;
-	return tval / 10000000.00;
+    FILETIME ft;
+    GetSystemTimeAsFileTime(&ft);
+    tval = ft.dwHighDateTime;
+    tval <<=32;
+    tval |= ft.dwLowDateTime;
+    return tval / 10000000.00;
 }
 #endif
 
@@ -49,14 +49,14 @@ static double mygettime(void) {
 static int
 run(int validate_utf8)
 {
-    long long times = 0; 
+    long long times = 0;
     double starttime;
 
     starttime = mygettime();
 
     /* allocate a parser */
     for (;;) {
-		int i;
+        int i;
         {
             double now = mygettime();
             if (now - starttime >= PARSE_TIME_SECS) break;
@@ -64,7 +64,7 @@ run(int validate_utf8)
 
         for (i = 0; i < 100; i++) {
             yajl_handle hand = yajl_alloc(NULL, NULL, NULL);
-            yajl_status stat;        
+            yajl_status stat;
             const char ** d;
 
             yajl_config(hand, yajl_dont_validate_strings, validate_utf8 ? 0 : 1);
@@ -73,7 +73,7 @@ run(int validate_utf8)
                 stat = yajl_parse(hand, (unsigned char *) *d, strlen(*d));
                 if (stat != yajl_status_ok) break;
             }
-            
+
             stat = yajl_complete_parse(hand);
 
             if (stat != yajl_status_ok) {
@@ -104,12 +104,12 @@ run(int validate_utf8)
         avg_doc_size /= num_docs();
 
         throughput = (times * avg_doc_size) / (now - starttime);
-        
+
         while (*(units + 1) && throughput > 1024) {
             throughput /= 1024;
             units++;
         }
-        
+
         printf("Parsing speed: %g %s\n", throughput, *units);
     }
 

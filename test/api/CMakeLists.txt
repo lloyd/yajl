@@ -12,7 +12,7 @@
 # ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 # OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-set(TESTS gen-extra-close.c)
+set(TESTS gen-extra-close.c tree-depth.c)
 
 foreach (test ${TESTS})
   get_filename_component(testProg ${test} NAME_WE)

@@ -23,7 +23,7 @@
       "installDir": "${sourceDir}/build.asan",
       "cacheVariables": {
         "ENABLE_ASAN": "1",
-        "CMAKE_C_COMPILER": "afl-clang-fast"
+        "CMAKE_C_COMPILER": "/opt/llvm-latest/bin/clang"
       },
       "environment": {
         "AFL_USE_ASAN": "ON",
@@ -40,13 +40,32 @@
   "buildPresets": [
     { 
       "name": "base", 
-      "hidden": true,
-      "environment": { "AFL_LLVM_DICT2FILE": "${sourceDir}/build/${presetName}/llvm.dict" }
+      "hidden": true
     },
-    { "name": "cfisan-release", "configurePreset": "cfisan-release", "inherits": "base" },
-    { "name": "cfisan-debug", "configurePreset": "cfisan-debug", "inherits": "base" },
-    { "name": "asan-release", "configurePreset": "asan-release", "inherits": "base" },
-    { "name": "asan-debug", "configurePreset": "asan-debug", "inherits": "base" }
+    { 
+			"name": "cfisan-release", 
+			"configurePreset": "cfisan-release",
+			"inherits": "base",
+			"environment": { "AFL_LLVM_DICT2FILE": "${sourceDir}/build.asan/llvm.dict" }
+		},
+    { 
+			"name": "cfisan-debug",
+			"configurePreset": "cfisan-debug",
+			"inherits": "base",
+			"environment": { "AFL_LLVM_DICT2FILE": "${sourceDir}/build.asan/llvm.dict" }
+		},
+    { 
+			"name": "asan-release",
+			"configurePreset": "asan-release",
+			"inherits": "base",
+			"environment": { "AFL_LLVM_DICT2FILE": "${sourceDir}/build.asan/llvm.dict" }
+		},
+    { 
+			"name": "asan-debug",
+			"configurePreset": "asan-debug",
+			"inherits": "base",
+			"environment": { "AFL_LLVM_DICT2FILE": "${sourceDir}/build.asan/llvm.dict" }
+		}
   ],
   "workflowPresets": [
     {

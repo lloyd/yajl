@@ -29,18 +29,6 @@ set(ENABLE_ASAN OFF CACHE INTERNAL "Build with ASan+UBSan+LSan")
 set(ENABLE_CFISAN OFF CACHE INTERNAL "Build with CFISan")
 set(YAJL_BUILD_SHARED ON CACHE INTERNAL "Build the shared yajl library")
 
-if (ENABLE_ASAN)
-  set(AFL_ASAN_ENV
-    AFL_USE_ASAN=1
-    AFL_USE_UBSAN=1
-    AFL_LLVM_DICT2FILE=${CMAKE_SOURCE_DIR}/llvm.dict)
-
-  set(AFL_LAUNCHER ${CMAKE_COMMAND} -E env ${AFL_ASAN_ENV})
-
-  # Globally (set before project()/targets are created):
-  set(CMAKE_C_COMPILER_LAUNCHER "${AFL_LAUNCHER}")
-endif ()
-
 if (NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE "Release")
 endif ()
