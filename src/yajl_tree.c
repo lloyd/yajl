@@ -20,8 +20,8 @@
 #include <errno.h>
 #include <assert.h>
 
-#include "api/yajl_tree.h"
-#include "api/yajl_parse.h"
+#include <yajl/yajl_tree.h>
+#include <yajl/yajl_parse.h>
 
 #include "yajl_parser.h"
 
@@ -44,6 +44,7 @@ struct stack_elem_s
 struct context_s
 {
     stack_elem_t *stack;
+    size_t depth;
     yajl_val root;
     char *errbuf;
     size_t errbuf_size;
@@ -60,7 +61,7 @@ static yajl_val value_alloc (yajl_type type)
 {
     yajl_val v;
 
-    v = malloc (sizeof (*v));
+    v = calloc (1, sizeof (*v));
     if (v == NULL) return (NULL);
     memset (v, 0, sizeof (*v));
     v->type = type;
@@ -114,9 +115,21 @@ static int context_push(context_t *ctx, yajl_val v)
 {
     stack_elem_t *stack;
 
+    if (ctx->depth >= YAJL_MAX_DEPTH)
+    {
+        yajl_tree_free(v);
+        RETURN_ERROR(ctx, EOVERFLOW,
+                     "Maximum JSON nesting depth (%d) exceeded",
+                     YAJL_MAX_DEPTH);
+    }
+
     stack = malloc (sizeof (*stack));
     if (stack == NULL)
+    {
+        yajl_tree_free(v);
         RETURN_ERROR (ctx, ENOMEM, "Out of memory");
+    }
+
     memset (stack, 0, sizeof (*stack));
 
     assert ((ctx->stack == NULL)
@@ -126,6 +139,7 @@ static int context_push(context_t *ctx, yajl_val v)
     stack->value = v;
     stack->next = ctx->stack;
     ctx->stack = stack;
+    ctx->depth++;
 
     return (0);
 }
@@ -141,12 +155,22 @@ static yajl_val context_pop(context_t *ctx)
 
     stack = ctx->stack;
     ctx->stack = stack->next;
+    ctx->depth--;
 
     v = stack->value;
-
+    free (stack->key);
     free (stack);
 
     return (v);
+}
+
+static void context_free(context_t *ctx)
+{
+    while (ctx->stack != NULL)
+        yajl_tree_free(context_pop(ctx));
+
+    yajl_tree_free(ctx->root);
+    ctx->root = NULL;
 }
 
 static int object_add_keyval(context_t *ctx,
@@ -298,14 +322,13 @@ static int handle_number (void *ctx, const char *string, size_t string_length)
     if (v == NULL)
         RETURN_ERROR((context_t *) ctx, STATUS_ABORT, "Out of memory");
 
-    v->u.number.r = malloc(string_length + 1);
+    v->u.number.r = calloc(1, string_length + 1);
     if (v->u.number.r == NULL)
     {
         free(v);
         RETURN_ERROR((context_t *) ctx, STATUS_ABORT, "Out of memory");
     }
     memcpy(v->u.number.r, string, string_length);
-    v->u.number.r[string_length] = 0;
 
     v->u.number.flags = 0;
 
@@ -421,10 +444,10 @@ yajl_val yajl_tree_parse (const char *input,
     yajl_handle handle;
     yajl_status status;
     char * internal_err_str;
-	context_t ctx = { NULL, NULL, NULL, 0 };
+    context_t ctx = { NULL, 0ULL, NULL, NULL, 0ULL };
 
-	ctx.errbuf = error_buffer;
-	ctx.errbuf_size = error_buffer_size;
+    ctx.errbuf = error_buffer;
+    ctx.errbuf_size = error_buffer_size;
 
     if (error_buffer != NULL)
         memset (error_buffer, 0, error_buffer_size);
@@ -435,17 +458,25 @@ yajl_val yajl_tree_parse (const char *input,
     status = yajl_parse(handle,
                         (unsigned char *) input,
                         strlen (input));
-    status = yajl_complete_parse (handle);
+
+    if (status == yajl_status_ok) {
+        status = yajl_complete_parse (handle);
+    }
+
     if (status != yajl_status_ok) {
         if (error_buffer != NULL && error_buffer_size > 0) {
-               internal_err_str = (char *) yajl_get_error(handle, 1,
-                     (const unsigned char *) input,
-                     strlen(input));
-             snprintf(error_buffer, error_buffer_size, "%s", internal_err_str);
-             YA_FREE(&(handle->alloc), internal_err_str);
+            if (error_buffer != NULL && error_buffer_size > 0 &&
+                error_buffer[0] == '\0') {
+                internal_err_str = (char *) yajl_get_error(handle, 1,
+                                   (const unsigned char *) input,
+                                   strlen(input));
+                 snprintf(error_buffer, error_buffer_size, "%s", internal_err_str);
+                 YA_FREE(&(handle->alloc), internal_err_str);
+            }
+            context_free(&ctx);
+            yajl_free (handle);
+            return NULL;
         }
-        yajl_free (handle);
-        return NULL;
     }
 
     yajl_free (handle);

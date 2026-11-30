@@ -1,0 +1,100 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 31, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "cfisan-base",
+      "binaryDir": "${sourceDir}/build.cfisan",
+      "installDir": "${sourceDir}/build.cfisan",
+      "cacheVariables": { "ENABLE_CFISAN": "ON" },
+      "environment": {
+        "AFL_USE_CFISAN": "ON"
+      }
+    },
+    { "name": "cfisan-release", "inherits": "cfisan-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    { "name": "cfisan-debug", "inherits": "cfisan-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "asan-base",
+      "binaryDir": "${sourceDir}/build.asan",
+      "installDir": "${sourceDir}/build.asan",
+      "cacheVariables": {
+        "ENABLE_ASAN": "1",
+        "CMAKE_C_COMPILER": "/opt/llvm-latest/bin/clang"
+      },
+      "environment": {
+        "AFL_USE_ASAN": "ON",
+        "AFL_USE_UBSAN": "ON"
+      }
+    },
+    { "name": "asan-release", "inherits": "asan-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    { "name": "asan-debug", "inherits": "asan-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    }
+  ],
+  "buildPresets": [
+    { 
+      "name": "base", 
+      "hidden": true
+    },
+    { 
+			"name": "cfisan-release", 
+			"configurePreset": "cfisan-release",
+			"inherits": "base",
+			"environment": { "AFL_LLVM_DICT2FILE": "${sourceDir}/build.asan/llvm.dict" }
+		},
+    { 
+			"name": "cfisan-debug",
+			"configurePreset": "cfisan-debug",
+			"inherits": "base",
+			"environment": { "AFL_LLVM_DICT2FILE": "${sourceDir}/build.asan/llvm.dict" }
+		},
+    { 
+			"name": "asan-release",
+			"configurePreset": "asan-release",
+			"inherits": "base",
+			"environment": { "AFL_LLVM_DICT2FILE": "${sourceDir}/build.asan/llvm.dict" }
+		},
+    { 
+			"name": "asan-debug",
+			"configurePreset": "asan-debug",
+			"inherits": "base",
+			"environment": { "AFL_LLVM_DICT2FILE": "${sourceDir}/build.asan/llvm.dict" }
+		}
+  ],
+  "workflowPresets": [
+    {
+      "name": "cfisan-release",
+      "steps": [
+        { "type": "configure", "name": "cfisan-release" },
+        { "type": "build", "name": "cfisan-release" }
+      ]
+    },
+    {
+      "name": "cfisan-debug",
+      "steps": [
+        { "type": "configure", "name": "cfisan-debug" },
+        { "type": "build", "name": "cfisan-debug" }
+      ]
+    },
+    {
+      "name": "asan-release",
+      "steps": [
+        { "type": "configure", "name": "asan-release" },
+        { "type": "build", "name": "asan-release" }
+      ]
+    },
+    {
+      "name": "asan-debug",
+      "steps": [
+        { "type": "configure", "name": "asan-debug" },
+        { "type": "build", "name": "asan-debug" }
+      ]
+    }
+  ]
+}

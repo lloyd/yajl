@@ -14,7 +14,7 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
-#include "api/yajl_parse.h"
+#include <yajl/yajl_parse.h>
 #include "yajl_lex.h"
 #include "yajl_parser.h"
 #include "yajl_encode.h"
@@ -35,30 +35,26 @@
 long long
 yajl_parse_integer(const unsigned char *number, unsigned int length)
 {
-    long long ret  = 0;
-    long sign = 1;
-    const unsigned char *pos = number;
-    if (*pos == '-') { pos++; sign = -1; }
-    if (*pos == '+') { pos++; }
+    char buf[21] = {0};
 
-    while (pos < number + length) {
-        if ( ret > MAX_VALUE_TO_MULTIPLY ) {
-            errno = ERANGE;
-            return sign == 1 ? LLONG_MAX : LLONG_MIN;
-        }
-        ret *= 10;
-        if (LLONG_MAX - ret < (*pos - '0')) {
-            errno = ERANGE;
-            return sign == 1 ? LLONG_MAX : LLONG_MIN;
-        }
-        if (*pos < '0' || *pos > '9') {
-            errno = ERANGE;
-            return sign == 1 ? LLONG_MAX : LLONG_MIN;
-        }
-        ret += (*pos++ - '0');
+    char *endptr = NULL;
+
+    if (length >= sizeof(buf)) {
+        errno = ERANGE;
+        return LLONG_MAX;
     }
 
-    return sign * ret;
+    memcpy(buf, number, length);
+
+    const long long ret = strtoll(buf, &endptr, 10);
+
+    assert(endptr != NULL); // endptr should always be NULL.
+                            // the parser catches invalid integers
+                            // before parse_integer is called...
+
+    (void*) endptr; // needed for /ANALYZE and -fanalyzer in release mode.
+
+    return ret;
 }
 
 unsigned char *
@@ -90,9 +86,12 @@ yajl_render_error_string(yajl_handle hand, const unsigned char * jsonText,
             memneeded += strlen(": ");
             memneeded += strlen(errorText);
         }
-        str = (unsigned char *) YA_MALLOC(&(hand->alloc), memneeded + 2);
+        const size_t buffer_size_needed = memneeded + 2ULL;
+        str = (unsigned char *) YA_MALLOC(&(hand->alloc), buffer_size_needed);
         if (!str) return NULL;
-        str[0] = 0;
+
+        memset((void*) str, 0ULL, buffer_size_needed);
+
         strcat((char *) str, errorType);
         strcat((char *) str, " error");
         if (errorText != NULL) {
@@ -414,7 +413,7 @@ yajl_do_parse(yajl_handle hand, const unsigned char * jsonText,
                 default:
                     yajl_bs_set(hand->stateStack, yajl_state_parse_error);
                     hand->parseError =
-                        "invalid object key (must be a string)"; 
+                        "invalid object key (must be a string)";
                     goto around_again;
             }
         }
